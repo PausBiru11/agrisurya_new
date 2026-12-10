@@ -32,12 +32,6 @@ flask --app app run
 ```
 Buka http://127.0.0.1:5000. Uji otomatis: `python uji_program.py`.
 
-## Menerbitkan di Vercel
-Unggah semua berkas ke repositori GitHub, lalu di vercel.com pilih **Add New → Project**, impor
-repositori tersebut, dan klik **Deploy**. Vercel mengenali objek Flask `app` di `app.py`, memasang
-`requirements.txt`, memakai Python sesuai `.python-version`, dan menyajikan isi folder `public/`
-langsung dari CDN.
-
 ## Data dan keamanan
 Tidak ada basis data, akun, atau data pribadi. Semua isian divalidasi di server; pesan salah tidak
 mengulang nilai yang dikirim. Teks yang ditampilkan di-escape oleh Jinja. Halaman dikirim dengan
