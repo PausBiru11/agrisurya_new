@@ -1,0 +1,37 @@
+{# Modul D: panduan sistem dan pusat edukasi #}
+<div class="as-dua rata">
+<div>
+  <h2>Apa yang dilakukan AgriSurya?</h2>
+  <p>AgriSurya membantu memutuskan dua hal: <b>kapan lahan disiram</b> dan <b>kapan pompa air dinyalakan</b>, agar sebanyak mungkin memakai listrik tenaga surya. Tandon air dipakai sebagai "baterai air": air dipompa ke tandon saat matahari terik, lalu dialirkan ke tanaman kapan pun dibutuhkan. Tandon membantu pompa, tetapi tidak menggantikan baterai untuk beban malam seperti lampu dan cold storage.</p>
+  <h2>Batasan versi ini</h2>
+  <div class="as-kartu rapat"><table class="as-tabel teks"><tr><th>Hal</th><th>Keterangan</th></tr>
+    <tr><td>Sumber data</td><td>Isian Anda (kondisi tanah, cuaca BMKG, isi tandon dan baterai).</td></tr>
+    <tr><td>Sensor</td><td>Belum membaca sensor; angka kadar air adalah perkiraan dari pilihan Anda.</td></tr>
+    <tr><td>Pompa dan katup</td><td>Tidak dikendalikan otomatis; jadwal dijalankan secara manual.</td></tr>
+    <tr><td>Penyimpanan</td><td>Data tidak disimpan permanen; hasil dapat diunduh sebagai CSV.</td></tr>
+  </table></div>
+  <h2>Arti warna status zona</h2>
+  <div class="as-kartu as-legenda-status">
+    <div>{{ lencana("normal") }} Kadar air cukup, belum perlu disiram.</div>
+    <div>{{ lencana("perhatian") }} Mulai kering, disiram pada jam siram 06.00–17.00.</div>
+    <div>{{ lencana("kritis") }} Di bawah batas stres tanaman, perlu segera disiram.</div>
+  </div>
+</div>
+<div>
+  <h2>Cara memeriksa kondisi tanah</h2>
+  <div class="as-kartu rapat"><table class="as-tabel teks"><tr><th>Pilihan</th><th>Ciri saat tanah digenggam</th></tr>
+    {% for k, v in CIRI_TANAH.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table></div>
+  <h2>Aturan yang dipakai (dicek setiap 15 menit, berurutan)</h2>
+  <div class="as-kartu rapat"><table class="as-tabel teks aturan"><tr><th>Kode</th><th>Jika</th><th>Maka</th></tr>
+    <tr><td>R1</td><td>Tanah sudah sangat kering (di bawah batas kritis)</td><td>Siram segera, kapan pun</td></tr>
+    <tr><td>R2</td><td>Sedang hujan, atau hujan yang cukup akan turun dan tanaman belum stres</td><td>Tunda penyiraman</td></tr>
+    <tr><td>R3</td><td>Tanah mulai kering, pukul 06.00–17.00</td><td>Siram zona paling kering sampai cukup</td></tr>
+    <tr><td>R4</td><td>Listrik surya berlebih dan tandon belum penuh</td><td>Nyalakan pompa sumur</td></tr>
+    <tr><td>R5</td><td>Tandon hampir kosong (&lt; 8 m³) dan ada zona butuh air</td><td>Nyalakan pompa sumur (darurat)</td></tr>
+    <tr><td>R6</td><td>PLN padam dan listrik surya kurang</td><td>Matikan pompa sumur</td></tr>
+    <tr><td>R7</td><td>Siang hari dan PLN normal</td><td>Sisakan baterai minimal 40% untuk malam</td></tr>
+    <tr><td>R8</td><td>Setiap saat</td><td>Pakai listrik surya dulu, lalu baterai, terakhir PLN</td></tr>
+  </table></div>
+  <p class="as-kecil">Jika hujan diperkirakan turun, jumlah air siraman dikurangi sebesar air hujan yang akan datang. Model tanah mengikuti pedoman FAO-56 dengan parameter tanaman cabai.</p>
+</div>
+</div>

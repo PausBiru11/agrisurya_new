@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSurya · {{ MENU[menu][0] }}</title>
+<link rel="preload" href="/static/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/gaya.css">
+<script src="/static/agrisurya.js" defer></script>
+</head>
+<body>
+{%- macro ikon(nama, warna, latar) -%}
+<span class="as-ikon" style="background:{{ latar }};color:{{ warna }}">{% include "ikon/" ~ nama ~ ".svg" %}</span>
+{%- endmacro -%}
+{%- macro tag(sumber) -%}
+<span class="as-tag {{ {'Masukan': 'masukan', 'Konfigurasi': 'konfigurasi'}.get(sumber, 'simulasi') }}">{{ sumber }}</span>
+{%- endmacro -%}
+{%- macro lencana(status) -%}
+<span class="as-status {{ status }}">{{ status|capitalize }}</span>
+{%- endmacro -%}
+{%- macro kartu(ik, judul, sumber, isi, ket="", status=None, bar=None) -%}
+<div class="as-kartu"><div class="as-kepala">{{ ik }}{% if status %}{{ lencana(status) }}{% endif %}</div>
+<div class="as-label">{{ judul }} {{ tag(sumber) }}</div><div class="as-angka">{{ isi|safe }}</div>
+{% if bar %}<div class="as-bar"><i style="width:{{ [0, [100, bar[0]]|min]|max|round|int }}%;background:{{ bar[1] }}"></i></div>{% endif %}
+<div class="as-ket">{{ ket }}</div></div>
+{%- endmacro -%}
+
+<form id="isian" method="get" action="/">
+<input type="hidden" name="menu" value="{{ menu }}">
+<div class="wadah">
+<header class="as-hero" data-hasil="hero">
+  <div class="as-baris"><div class="as-merek">Agri<span>Surya</span></div>
+  <div class="as-badge"><i></i>MODE SIMULASI</div></div>
+  <div class="as-sub">Sistem pendukung keputusan irigasi dan energi surya · lahan cabai 1 ha, 4 zona</div>
+  <div class="as-chips">
+    <span class="as-chip">PLTS <b>{{ sistem.pv|angka }}</b> kWp</span>
+    <span class="as-chip">Baterai <b>{{ sistem.bat|angka }}</b> kWh</span>
+    <span class="as-chip">Tandon <b>{{ sistem.tdn|angka(0) }}</b> m³</span>
+    <span class="as-chip">Tarif <b>{{ sistem.tarif|rupiah }}</b>/kWh</span>
+  </div>
+</header>
+
+<details class="as-lipat">
+  <summary>Ukuran sistem Anda (PLTS, baterai, tandon, tarif)</summary>
+  <div class="as-isian4">
+    <label>PLTS (kWp)<input type="number" name="pv" value="{{ sistem.pv }}" min="0" max="30" step="0.5"></label>
+    <label>Baterai (kWh)<input type="number" name="bat" value="{{ sistem.bat }}" min="0" max="50" step="1"></label>
+    <label>Tandon (m³)<input type="number" name="tdn" value="{{ sistem.tdn }}" min="10" max="200" step="5"></label>
+    <label>Tarif PLN (Rp/kWh)<input type="number" name="tarif" value="{{ sistem.tarif }}" min="500" max="5000" step="0.01"></label>
+  </div>
+  <p class="as-kecil">Nilai ini adalah konfigurasi sistem, dipakai oleh semua menu.</p>
+</details>
+
+<nav class="as-menu" data-hasil="menu">
+{% for k, (nama, huruf, _) in MENU.items() %}<a href="{{ tautan[k] }}"{% if k == menu %} aria-current="page"{% endif %}>{{ nama }}</a>{% endfor %}
+</nav>
+<div class="as-modul"><span>Modul {{ MENU[menu][1] }}</span><em>{{ MENU[menu][2] }}</em></div>
+
+<div data-hasil="salah">{% if salah %}<div class="as-info awas" role="alert">{% include "ikon/awas.svg" %}<div><b>Isian belum benar.</b><ul>{% for s in salah %}<li>{{ s }}</li>{% endfor %}</ul></div></div>{% endif %}</div>
+
+{% include menu ~ ".html" %}
+<noscript><p class="as-kecil">JavaScript nonaktif: tekan tombol Perbarui setelah mengubah isian.</p></noscript>
+</div>
+</form>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{# Modul C: perancangan dan optimasi ukuran sistem #}
+<section class="as-panel">
+  <h2>Berapa ukuran pompa, PLTS, baterai, dan tandon yang dibutuhkan?</h2>
+  <div class="as-isian3">
+    <label>Luas lahan (ha)<input type="number" name="luas" value="{{ d.m.luas_ha }}" min="0.1" max="20" step="0.1"></label>
+    <label>Tinggi angkat pompa (m)<input type="number" name="h" value="{{ d.m.tinggi_angkat_m }}" min="5" max="150" step="1"></label>
+    <label>Debit pompa (m³/jam)<input type="number" name="q" value="{{ d.m.debit_pompa_m3j }}" min="1" max="100" step="1"></label>
+  </div>
+  <details class="as-lipat kecil"><summary>Asumsi lanjutan (boleh dibiarkan)</summary>
+  <div class="as-isian3">
+    <label>ET0 hari cerah (mm/hari)<input type="number" name="et0" value="{{ d.m.et0_cerah }}" min="1" max="10" step="0.1"></label>
+    <label>Koefisien tanaman Kc<input type="number" name="kc" value="{{ d.m.kc }}" min="0.3" max="1.5" step="0.05"></label>
+    <label>Efisiensi irigasi (0–1)<input type="number" name="efi" value="{{ d.m.efisiensi_irigasi }}" min="0.3" max="1" step="0.05"></label>
+    <label>Efisiensi pompa (0–1)<input type="number" name="efp" value="{{ d.m.efisiensi_pompa }}" min="0.2" max="0.9" step="0.05"></label>
+    <label>Irradiasi rata-rata (kWh/m²/hari)<input type="number" name="irr" value="{{ d.m.irradiasi }}" min="2" max="7" step="0.1"></label>
+    <label>Beban listrik penting (kWh/hari)<input type="number" name="bk" value="{{ d.m.beban_kritis_kwh }}" min="0" max="200" step="0.5"></label>
+    <label>Beban malam (kWh)<input type="number" name="bm" value="{{ d.m.beban_malam_kwh }}" min="0" max="100" step="0.5"></label>
+  </div></details>
+  <button type="submit" class="as-tombol perbarui">Perbarui</button>
+</section>
+
+<div data-hasil="ukuran">
+{% if d.hitung %}
+  {% set h = d.hasil %}
+  <div class="as-grid as-grid4">
+    {{ kartu(ikon("pompa", "#B9771A", "#FDF1DB"), "Pompa sumur", "Perhitungan", (h["Daya pompa sumur (kW)"]|angka(2)) ~ '<small>kW</small>', "Menyala " ~ (h["Lama pompa menyala (jam/hari)"]|angka) ~ " jam/hari.") }}
+    {{ kartu(ikon("surya", "#B9771A", "#FDF1DB"), "PLTS", "Perhitungan", (h["Kapasitas PLTS disarankan (kWp)"]|angka) ~ '<small>kWp</small>', "Kapasitas disarankan.") }}
+    {{ kartu(ikon("baterai", "#174B35", "#E5EFE8"), "Baterai", "Perhitungan", (h["Kapasitas baterai disarankan (kWh)"]|angka) ~ '<small>kWh</small>', "Untuk beban malam.") }}
+    {{ kartu(ikon("tandon", "#2B7A94", "#DCEEF3"), "Tandon", "Perhitungan", (h["Kapasitas tandon disarankan (m3)"]|angka) ~ '<small>m³</small>', "Air satu hari.") }}
+  </div>
+  <p class="as-kecil">Angka di atas adalah hasil perhitungan dari isian Anda, bukan hasil pengukuran.</p>
+  {% for cat in d.catatan %}<div class="as-info saran">{% include "ikon/awas.svg" %}<div>{{ cat }}</div></div>{% endfor %}
+  <details class="as-lipat"><summary>Lihat rincian perhitungan</summary>
+    <div class="as-kartu rapat"><table class="as-tabel"><tr><th>Besaran</th><th>Nilai</th></tr>
+    {% for k, v in h.items() %}<tr><td>{{ k }}</td><td class="n">{{ v|angka(2) }}</td></tr>{% endfor %}</table></div>
+  </details>
+{% endif %}
+</div>
+
+<section class="as-panel">
+  <h2>Perlukah baterai yang besar?</h2>
+  <p class="as-kecil">Listrik dari PLN per minggu (kWh) untuk berbagai ukuran baterai dan tandon, minggu akhir kemarau. Makin terang makin hemat.</p>
+  <details class="as-lipat kecil"><summary>Ubah ukuran yang dibandingkan</summary>
+    <input type="hidden" name="u" value="1">
+    <p class="as-kecil">Ukuran baterai (kWh)</p>
+    <div class="as-pilihan">{% for b in PILIHAN_BATERAI %}<label><input type="checkbox" name="sb" value="{{ b }}"{% if b in d.sb %} checked{% endif %}><span>{{ b }}</span></label>{% endfor %}</div>
+    <p class="as-kecil">Ukuran tandon (m³)</p>
+    <div class="as-pilihan">{% for t in PILIHAN_TANDON %}<label><input type="checkbox" name="st" value="{{ t }}"{% if t in d.st %} checked{% endif %}><span>{{ t }}</span></label>{% endfor %}</div>
+  </details>
+</section>
+<div data-hasil="peta">
+{% if d.hitung and not d.peta %}<div class="as-info saran">{% include "ikon/awas.svg" %}<div>Pilih minimal satu ukuran baterai dan satu ukuran tandon.</div></div>{% endif %}
+{% if d.peta %}
+  <div class="as-dua rata">{% for nama, svg in d.peta %}<div><h3>{{ nama }}</h3>{{ svg|safe }}</div>{% endfor %}</div>
+  <div class="as-info hujan">{% include "ikon/cek.svg" %}<div>Bandingkan kedua peta: dengan AgriSurya (C), baterai kecil sudah memberi hasil sebaik baterai besar tanpa EMS (B), dan tandon yang lebih besar benar-benar menurunkan tagihan PLN.</div></div>
+{% endif %}
+</div>

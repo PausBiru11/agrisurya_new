@@ -1,0 +1,97 @@
+{# Modul A: dasbor dan penjadwalan irigasi #}
+<div data-hasil="rekom">
+{% if d.hitung %}
+{% set ada = d.sekarang|length > 0 %}
+<section class="as-rekom{% if not ada %} diam{% endif %}">
+  <div class="as-rekom-atas">
+    {% if ada %}{{ ikon("air", "#B9771A", "#FDF1DB") }}{% else %}{{ ikon("cek", "#5C7F2E", "#EAF2E1") }}{% endif %}
+    <div><div class="as-kecil">Rekomendasi pukul <b class="as-mono">{{ "%02d"|format(d.jam) }}.00</b> · hasil simulasi dari data lapangan Anda</div>
+    <h1 class="as-rekom-judul">{% if ada %}Sekarang: {{ d.sekarang|join(" dan ") }}.{% else %}Sekarang belum perlu menyiram atau memompa.{% endif %}</h1></div>
+  </div>
+  <ul class="as-alasan">{% for kode, teks in d.alasan %}<li>{% if kode %}<span class="as-kode">{{ kode }}</span>{% endif %}<span>{{ teks }}</span></li>{% endfor %}</ul>
+  {% if d.berikut %}<div class="as-berikut">Berikutnya: <b class="as-mono">{{ d.berikut["Mulai"] }}</b> {{ d.berikut["Hari"]|lower }} · {{ d.berikut["Kegiatan"] }}</div>{% endif %}
+</section>
+{% if d.kritis %}<div class="as-info awas">{% include "ikon/awas.svg" %}<div><b>{{ d.kritis|join(", ") }}</b> sudah di bawah batas stres tanaman. Siram secepatnya pada jam siram.</div></div>{% endif %}
+{% if d.hemat_air > 0.5 %}<div class="as-info hujan">{% include "ikon/hujan.svg" %}<div>Karena ada perkiraan hujan, siraman dikurangi <b class="as-mono">±{{ d.hemat_air|angka(0) }} m³</b> agar air hujan tidak terbuang.</div></div>{% endif %}
+{% if d.catatan %}<div class="as-info saran">{% include "ikon/awas.svg" %}<div>{{ d.catatan }}</div></div>{% endif %}
+{% endif %}
+</div>
+
+<div class="as-dua">
+<section class="as-panel">
+  <h2>Data lapangan hari ini</h2>
+  <p class="as-kecil">Isi sesuai pengamatan Anda. Rekomendasi di atas ikut berubah.</p>
+  <label class="as-saklar"><input type="hidden" name="alat" value="0"><input type="checkbox" name="alat" value="1"{% if d.alat %} checked{% endif %}> Saya punya alat ukur kelembapan (isi angka %)</label>
+  <div class="as-isian2">
+  {% for z in d.zona %}
+    <label data-jika="alat!1"{% if d.alat %} hidden{% endif %}>{{ z.label }}
+      <select name="z{{ loop.index }}">{% for k in KONDISI_TANAH %}<option{% if k == z.pilihan %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+    <label data-jika="alat=1"{% if not d.alat %} hidden{% endif %}>{{ z.label }}, kadar air (%)
+      <input type="number" name="t{{ loop.index }}" value="{{ z.persen }}" min="{{ (z.z.wp * 100)|round(1) }}" max="{{ (z.z.fc * 100)|round(1) }}" step="0.1"></label>
+  {% endfor %}
+  </div>
+  <details class="as-catatan"><summary>Ciri setiap kondisi tanah</summary>
+    <ul>{% for k, v in CIRI_TANAH.items() %}<li><b>{{ k }}</b>: {{ v }}</li>{% endfor %}</ul></details>
+  <div class="as-isian2">
+  {% for c in d.cuaca %}
+    <div>
+      <label>Cuaca {{ c.hari }}<select name="c{{ loop.index0 }}">{% for k in CUACA_PILIHAN %}<option{% if k == c.pilihan %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+      <label data-jika="c{{ loop.index0 }}^Hujan"{% if not c.pilihan.startswith("Hujan") %} hidden{% endif %}>Waktu hujan {{ c.hari }}<select name="w{{ loop.index0 }}">{% for k in WAKTU_HUJAN %}<option{% if k == c.waktu %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+    </div>
+  {% endfor %}
+  </div>
+  <p class="as-kecil">Samakan dengan prakiraan BMKG untuk desa/kecamatan Anda.</p>
+  <details class="as-lipat kecil"><summary>Tandon, baterai, dan jam (sudah terisi)</summary>
+    <label>Isi tandon sekarang<select name="isi">{% for k, v in ISI_TANDON.items() %}<option value="{{ k }}"{% if k == d.isi %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Isi baterai (lihat layar inverter, %)<input type="number" name="soc" value="{{ d.soc }}" min="20" max="100" step="10"></label>
+    <label>Susun jadwal mulai jam<input type="number" name="jam" value="{{ d.jam }}" min="0" max="23" step="1"></label>
+  </details>
+  <button type="submit" class="as-tombol perbarui">Perbarui</button>
+</section>
+
+<div data-hasil="dasbor">
+{% if d.hitung %}
+  <h2>Ringkasan sistem</h2>
+  {% set tandon_status = "kritis" if d.isi == "0" else ("perhatian" if d.isi == "25" else None) %}
+  <div class="as-grid">
+    {{ kartu(ikon("tanah", "#174B35", "#E2F0E7"), "Kondisi tanah", "Masukan", d.perlu ~ '<small>dari 4 zona perlu air</small>', "Dari kondisi tanah yang Anda pilih.", d.terburuk) }}
+    {{ kartu(ikon("surya", "#B9771A", "#FDF1DB"), "PLTS 24 jam ke depan", "Simulasi", (d.pv_kwh|angka) ~ '<small>kWh</small>', "Perkiraan produksi dari kapasitas " ~ (sistem.pv|angka) ~ " kWp (konfigurasi) dan cuaca pilihan.") }}
+    {{ kartu(ikon("baterai", "#174B35", "#E5EFE8"), "Baterai sekarang", "Masukan", d.soc ~ '<small>%</small>', "Simulasi 24 jam lagi: " ~ (d.soc_akhir|angka(0)) ~ "% dari " ~ (sistem.bat|angka) ~ " kWh.", "perhatian" if d.soc <= 30 else None, (d.soc, "#174B35")) }}
+    {{ kartu(ikon("tandon", "#2B7A94", "#DCEEF3"), "Tandon sekarang", "Masukan", (d.tandon_awal|angka(0)) ~ '<small>m³ (' ~ ISI_TANDON[d.isi] ~ ')</small>', "Simulasi 24 jam lagi: " ~ (d.tandon_akhir|angka(0)) ~ " m³ dari " ~ (sistem.tdn|angka(0)) ~ " m³.", tandon_status, (d.isi|int, "#2B7A94")) }}
+  </div>
+  <h2>Hasil 24 jam ke depan</h2>
+  <div class="as-grid3">
+    {{ kartu(ikon("air", "#2B7A94", "#DCEEF3"), "Air untuk tanaman", "Simulasi", (d.air|angka(0)) ~ '<small>m³</small>', "Total keempat zona.") }}
+    {{ kartu(ikon("pln", "#55625A", "#EEF0EA"), "Listrik dari PLN", "Simulasi", (d.pln|angka) ~ '<small>kWh</small>', "Perkiraan biaya " ~ ((d.pln * sistem.tarif)|rupiah) ~ ".") }}
+    {{ kartu(ikon("uang", "#C0392B" if d.catatan else "#174B35", "#F8DEDA" if d.catatan else "#E2F0E7"), d.label_hemat, "Simulasi", d.nilai_hemat|rupiah, "Dibanding pompa listrik PLN dengan jadwal tetap.") }}
+  </div>
+  <h2>Kondisi empat zona</h2>
+  <div class="as-grid">
+  {% for z in d.zona %}
+    <div class="as-zona"><div class="as-zona-atas {{ z.status }}"><b>{{ z.z.nama }}</b>{{ lencana(z.status) }}</div>
+    <div class="as-zona-isi"><div class="as-label">Kadar air, {{ z.tanah }} {{ tag("Masukan") }}</div>
+    <div class="as-angka">{{ z.persen|angka }}<small>%</small></div>
+    <div class="as-bar"><i style="width:{{ [0, [100, z.posisi]|min]|max|round|int }}%;background:{{ {'normal': '#2E7D52', 'perhatian': '#E8A33D', 'kritis': '#C0392B'}[z.status] }}"></i><span class="as-penanda" style="left:{{ z.ambang|round|int }}%"></span></div>
+    <div class="as-ket">{% if z.siram %}Siram mulai <b class="as-mono">{{ z.siram }}</b>{% else %}Tidak perlu disiram 24 jam ini{% endif %}</div></div></div>
+  {% endfor %}
+  </div>
+  <p class="as-kecil">Garis merah pada bilah = batas stres tanaman (ambang FAO-56). Kadar air diperkirakan dari pilihan Anda, bukan dibaca sensor.</p>
+  <h2>Daftar kegiatan 24 jam ke depan</h2>
+  <div class="as-kartu">
+  {% if not d.jadwal %}Tidak ada kegiatan. Tanah masih cukup basah dan tandon cukup terisi.{% endif %}
+  {% for hari in ["Hari ini", "Besok"] %}{% set bagian = d.jadwal|selectattr("Hari", "equalto", hari)|list %}
+    {% if bagian %}<div class="as-hari">{{ hari }}</div><ul class="as-jadwal">
+    {% for r in bagian %}<li>{% if r["Kegiatan"].startswith("Nyalakan pompa") %}{{ ikon("pompa", "#B9771A", "#FDF1DB") }}{% else %}{{ ikon("air", "#2B7A94", "#DCEEF3") }}{% endif %}
+      <div><div class="as-jam">{{ r["Mulai"] }}–{{ r["Selesai"] }}</div><div>{{ r["Kegiatan"] }}</div><div class="as-ket">±{{ r["Air (m3)"]|angka(0) }} m³</div></div></li>{% endfor %}
+    </ul>{% endif %}
+  {% endfor %}
+  </div>
+  {% if d.jadwal %}<a class="as-tombol" data-unduh href="/unduh/jadwal.csv?{{ query }}" download>Unduh jadwal (CSV)</a>{% endif %}
+  <details class="as-lipat"><summary>Lihat grafik detail</summary>
+    <h3>Daya listrik per 15 menit</h3>{{ d.g_daya|safe }}
+    <h3>Kadar air tanah per zona</h3>{{ d.g_tanah|safe }}
+    <p class="as-kecil">Kadar air semua zona sebaiknya tetap di atas garis batas stres.</p>
+  </details>
+{% endif %}
+</div>
+</div>

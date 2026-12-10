@@ -1,0 +1,52 @@
+{# Modul B: manajemen energi dan simulasi #}
+<section class="as-panel">
+  <h2>Berapa yang bisa dihemat dalam seminggu?</h2>
+  <p class="as-kecil">AgriSurya dibandingkan dengan cara biasa selama 7 hari, dihitung tiap 15 menit.</p>
+  <div class="as-pilihan" role="radiogroup" aria-label="Cuaca seminggu">
+  {% for k, (nama, _) in MUSIM.items() %}<label><input type="radio" name="musim" value="{{ k }}"{% if k == d.musim %} checked{% endif %}><span>{{ nama }}</span></label>{% endfor %}
+  </div>
+  <div data-jika="musim=atur" class="as-gulir"{% if d.musim != "atur" %} hidden{% endif %}>
+    <table class="as-tabel isian"><tr><th>Hari</th><th>Kecerahan (0–1)</th><th>Hujan (mm)</th><th>Jam mulai</th><th>Jam selesai</th></tr>
+    {% for h in d.hari %}<tr><td>{{ h.nama }}</td>
+      <td><input type="number" name="d{{ h.i }}k" value="{{ h.kd }}" min="0" max="1" step="0.05"></td>
+      <td><input type="number" name="d{{ h.i }}h" value="{{ h.mm }}" min="0" max="500" step="1"></td>
+      <td><input type="number" name="d{{ h.i }}m" value="{{ h.mulai }}" min="0" max="23.75" step="0.25"></td>
+      <td><input type="number" name="d{{ h.i }}s" value="{{ h.selesai }}" min="0.25" max="24" step="0.25"></td></tr>{% endfor %}
+    </table>
+  </div>
+  <label class="as-saklar"><input type="hidden" name="padam" value="0"><input type="checkbox" name="padam" value="1"{% if d.padam %} checked{% endif %}> Uji ketahanan: PLN padam 4 jam (Hari 5, pukul 18.00–22.00)</label>
+  <button type="submit" class="as-tombol perbarui">Perbarui</button>
+</section>
+
+<div data-hasil="hemat">
+{% if d.hitung %}
+  {% set a, c = d.a, d.c %}
+  {% set tidak = c["Energi tak terlayani (kWh)"] %}
+  <div class="as-grid3">
+    {{ kartu(ikon("uang", "#174B35", "#E2F0E7"), "Tagihan listrik seminggu (C)", "Simulasi", c["Biaya listrik (Rp)"]|rupiah, ("Hemat " if d.persen >= 0 else "Lebih mahal ") ~ (d.persen|abs|angka(0)) ~ "% dari " ~ (a["Biaya listrik (Rp)"]|rupiah) ~ " (cara biasa).") }}
+    {{ kartu(ikon("air", "#2B7A94", "#DCEEF3"), "Air untuk tanaman (C)", "Simulasi", (c["Air irigasi (m3)"]|angka(0)) ~ '<small>m³</small>', "Selisih " ~ ((c["Air irigasi (m3)"] - a["Air irigasi (m3)"])|angka(0)).replace("-", "−") ~ " m³ dari cara biasa.") }}
+    {{ kartu(ikon("pompa", "#B9771A", "#FDF1DB"), "Saat PLN padam (C)", "Simulasi", '<span class="as-teks-besar">Semua tetap menyala</span>' if tidak < 0.05 else (tidak|angka) ~ '<small>kWh padam</small>', ("Cara biasa: " ~ (a["Energi tak terlayani (kWh)"]|angka) ~ " kWh tidak terlayani.") if d.padam else "Uji padam tidak diaktifkan.") }}
+  </div>
+  <p>Dengan AgriSurya, tagihan listrik seminggu turun dari <b>{{ a["Biaya listrik (Rp)"]|rupiah }}</b> menjadi <b>{{ c["Biaya listrik (Rp)"]|rupiah }}</b>, dan
+  {% if d.aman_air %}tanaman <b>tetap cukup air</b> sepanjang minggu.{% else %}tanaman <b>sempat kekurangan air</b>; pertimbangkan pompa atau tandon yang lebih besar.{% endif %}</p>
+  <div class="as-dua rata">
+    <div>
+      <h2>Perbandingan lengkap</h2>
+      <p class="as-kecil">A: listrik PLN saja, jadwal siram tetap 06.00 dan 15.00. B: sudah ada PLTS dan baterai, jadwal tetap. C: AgriSurya.</p>
+      <div class="as-kartu rapat"><table class="as-tabel"><tr><th>Indikator</th><th>A</th><th>B</th><th>C</th></tr>
+      {% for b in d.tabel %}<tr><td>{{ b[0] }}</td>{% for v in b[1:] %}<td class="n">{{ v }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+      <p class="as-kecil">Isi baterai dan tandon di akhir minggu ikut ditampilkan: skenario yang berakhir dengan tandon lebih kosong sebenarnya memakai air yang nanti harus dipompa lagi.</p>
+      <a class="as-tombol" data-unduh href="/unduh/hasil.csv?{{ query }}" download>Unduh hasil (CSV)</a>
+    </div>
+    <div>
+      <h2>Listrik dari PLN per hari</h2>
+      {{ d.g_pln|safe }}
+      <details class="as-lipat"><summary>Grafik detail: baterai, tandon, dan kadar air tanah</summary>
+        <h3>Isi baterai (%)</h3>{{ d.g_bat|safe }}
+        <h3>Isi tandon (m³)</h3>{{ d.g_tdn|safe }}
+        <h3>Kadar air tanah dengan AgriSurya (%)</h3>{{ d.g_tnh|safe }}
+      </details>
+    </div>
+  </div>
+{% endif %}
+</div>
